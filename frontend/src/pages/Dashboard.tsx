@@ -17,7 +17,7 @@ export default function Dashboard() {
     { label: 'Pending follow-ups', value: stats.pending_followups, icon: Clock3, caption: 'Conversations to continue', path: '/follow-ups?status=Pending' },
   ] : []
   return <>
-    <PageHeader title="Your business, at a glance." description="A clearer view of your leads, visits, and next conversations." />
+    <PageHeader eyebrow="" title="Your business, at a glance." description="A clearer view of your leads, visits, and next conversations." />
     {query.error && <ErrorState message={query.error} onRetry={() => void query.refetch()} />}
     {!stats && query.loading && <div className="dashboard-skeleton" role="status" aria-label="Loading dashboard"><div className="kpi-grid">{Array.from({ length: 6 }, (_, index) => <div className="kpi-card" key={index}><span className="skeleton line" /><span className="skeleton short" /></div>)}</div><Skeleton rows={5} /></div>}
     {stats && <><div className="kpi-grid">{cards.map((card, index) => <Link key={card.label} className={'kpi-card ' + (index === 0 ? 'featured' : '')} to={card.path}><div className="kpi-top"><span>{card.label}</span><card.icon size={17} strokeWidth={1.6} /></div><strong>{card.value.toLocaleString('en-IN')}</strong><div className="kpi-bottom"><span>{card.caption}</span><ArrowUpRight size={13} /></div></Link>)}</div>
