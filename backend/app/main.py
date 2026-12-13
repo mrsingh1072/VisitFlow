@@ -19,7 +19,7 @@ app = FastAPI(title="VisitFlow API", version="1.0.0", lifespan=lifespan,
 register_handlers(app)
 app.add_middleware(CORSMiddleware, allow_origins=[settings.frontend_url],
     allow_credentials=True, allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type"])
+    allow_headers=["Content-Type", "Accept"])
 app.include_router(health_router)
 app.include_router(api_router)
 

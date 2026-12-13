@@ -213,3 +213,67 @@ def test_http_mcp_requires_account_token_and_rejects_revocation(rest,integrated_
                     assert browser.delete("/api/auth/mcp-token").status_code==204
                     assert (await http.get("/mcp")).status_code==401
         asyncio.run(run())
+
+
+def test_production_cross_site_auth_cookies_and_origin_validation(rest, monkeypatch):
+    vercel_origin = "https://visit-flow-swart.vercel.app"
+    settings = get_settings()
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "frontend_url", vercel_origin)
+    cross_site_headers = {"Origin": vercel_origin, "Sec-Fetch-Site": "cross-site"}
+
+    with TestClient(app, base_url="https://visitflow-58jf.onrender.com") as client:
+        # 1. Registration from trusted Vercel origin with Sec-Fetch-Site: cross-site
+        reg = client.post(
+            "/api/auth/register",
+            json={"name": "Vercel User", "email": "vercel@example.com", "password": PASSWORD},
+            headers=cross_site_headers,
+        )
+        assert reg.status_code == 201, reg.text
+        reg_cookie = reg.headers["set-cookie"].lower()
+        assert "httponly" in reg_cookie and "secure" in reg_cookie and "samesite=none" in reg_cookie and "path=/" in reg_cookie
+
+        # 2. Session verification using the authentication cookie
+        me = client.get("/api/auth/me", headers=cross_site_headers)
+        assert me.status_code == 200 and me.json()["user"]["email"] == "vercel@example.com"
+        assert client.get("/api/leads", headers=cross_site_headers).status_code == 200
+
+        # 3. Logout and cookie deletion preserve SameSite=None, Secure, HttpOnly
+        out = client.post("/api/auth/logout", headers=cross_site_headers)
+        assert out.status_code == 204
+        out_cookie = out.headers["set-cookie"].lower()
+        assert "httponly" in out_cookie and "secure" in out_cookie and "samesite=none" in out_cookie and "path=/" in out_cookie
+        assert client.get("/api/auth/me", headers=cross_site_headers).status_code == 401
+
+        # 4. Login from trusted Vercel origin
+        login = client.post(
+            "/api/auth/login",
+            json={"email": "vercel@example.com", "password": PASSWORD},
+            headers=cross_site_headers,
+        )
+        assert login.status_code == 200
+        login_cookie = login.headers["set-cookie"].lower()
+        assert "httponly" in login_cookie and "secure" in login_cookie and "samesite=none" in login_cookie
+        assert client.get("/api/auth/me", headers=cross_site_headers).status_code == 200
+
+        # 5. Rejection of untrusted origins (including prefix-spoofed domains)
+        for bad_origin in [
+            "https://untrusted.example",
+            "https://visit-flow-swart.vercel.app.evil.com",
+            "http://visit-flow-swart.vercel.app",
+        ]:
+            resp = client.post("/api/leads", json=PAYLOAD, headers={"Origin": bad_origin, "Sec-Fetch-Site": "cross-site"})
+            assert resp.status_code == 403
+
+        # 6. Rejection of missing/malformed Origin information
+        for bad_headers in [
+            {"Origin": "", "Sec-Fetch-Site": "cross-site"},
+            {"Origin": "null", "Sec-Fetch-Site": "cross-site"},
+            {"Origin": "not-a-valid-origin"},
+            {"Origin": f"{vercel_origin}/extra-path"},
+            {"Sec-Fetch-Site": "cross-site"},
+            {"Referer": "https://untrusted.example/page"},
+            {"Referer": "not-a-valid-referer"},
+        ]:
+            resp = client.post("/api/auth/logout", headers=bad_headers)
+            assert resp.status_code == 403, f"Expected 403 for {bad_headers}, got {resp.status_code}"
