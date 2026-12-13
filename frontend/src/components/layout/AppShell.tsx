@@ -2,7 +2,7 @@ import { useAuth } from '../../auth/AuthProvider'
 import { errorMessage } from '../../api/client'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowUpRight, Building2, CalendarDays, ChevronRight, CircleCheck, LayoutDashboard, Menu, Search, Settings, UserRound, Users, X } from 'lucide-react'
+import { Building2, CalendarDays, ChevronRight, CircleCheck, LayoutDashboard, Menu, Search, Settings, UserRound, Users, X } from 'lucide-react'
 const navigation = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
   { path: '/leads', label: 'Leads', icon: Users },
@@ -13,9 +13,8 @@ const navigation = [
 function Sidebar({ close }: { close?: () => void }) {
   const { user } = useAuth()
   return <><Link to="/" className="brand" onClick={close}><span className="brand-mark"><Building2 size={23} strokeWidth={1.8} /></span><span>Visit<span className="brand-flow">Flow</span><small>REAL ESTATE, IN SYNC</small></span></Link>
-    <div className="workspace-label"><span className="workspace-dot" /><span>Your workspace</span><span className="workspace-tag">PRIVATE</span></div>
     <p className="nav-eyebrow">WORKSPACE</p><nav aria-label="Main navigation" className="main-nav">{navigation.map(({ path, label, icon: Icon }) => <NavLink key={path} to={path} end={path === '/'} onClick={close} className={({ isActive }) => 'nav-item ' + (isActive ? 'active' : '')}><Icon size={19} strokeWidth={1.7} /><span>{label}</span><ChevronRight size={14} className="nav-arrow" /></NavLink>)}</nav>
-    <div className="sidebar-bottom"><div className="brand-note"><span className="note-line" /><p>Every lead.<br />Every visit.<br /><strong>Every opportunity.</strong></p><ArrowUpRight size={20} /></div><div className="sidebar-user"><span className="user-icon"><UserRound size={19} /></span><div><strong>{user?.name}</strong><small>{user?.email}</small></div></div></div>
+    <div className="sidebar-bottom"><div className="sidebar-user"><span className="user-icon"><UserRound size={19} /></span><div><strong>{user?.name}</strong><small>{user?.email}</small></div></div></div>
   </>
 }
 export function AppShell() {

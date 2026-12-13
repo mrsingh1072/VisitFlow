@@ -25,13 +25,9 @@ button:disabled,.btn:disabled{opacity:.5}
 .brand{display:flex;gap:10px;align-items:center;padding:0 8px;font-size:23px;letter-spacing:-.9px;font-weight:700;line-height:1.1}
 .brand-mark{display:flex;align-items:center;justify-content:center;background:#244C3B;color:#E6EDDD;width:38px;height:42px;border-radius:10px 10px 14px 10px;flex-shrink:0}
 .brand-flow{color:#426D4C}.brand small{display:block;font-size:7px;font-weight:600;letter-spacing:1.7px;margin-top:8px;color:#707D65}
-.workspace-label{display:flex;align-items:center;gap:7px;padding:12px 10px;border:1px solid #E5E9DD;border-radius:8px;margin:31px 2px 30px;background:#F8FAF4;font-size:11px;color:#52604B}
-.workspace-dot{height:6px;width:6px;border-radius:50%;background:#7C9D6C}.workspace-tag{margin-left:auto;font-size:7px;letter-spacing:.7px;border:1px solid #DCE4D3;border-radius:3px;padding:1px 3px}
-.nav-eyebrow{font-size:9px;font-weight:600;letter-spacing:1.5px;color:#78846C;padding:0 14px 13px}.main-nav{display:flex;flex-direction:column;gap:6px}
+.nav-eyebrow{font-size:9px;font-weight:600;letter-spacing:1.5px;color:#78846C;padding:0 14px 13px;margin-top:28px}.main-nav{display:flex;flex-direction:column;gap:6px}
 .nav-item{padding:12px 14px;border-radius:8px;display:flex;align-items:center;gap:11px;color:#63705C;font-size:12px;font-weight:500}.nav-item:hover{background:#F0F4E9}.nav-item.active{background:#244C3B;color:#fff;box-shadow:0 3px 8px rgb(36 76 59/.08)}
-.nav-arrow{margin-left:auto;opacity:0}.nav-item.active .nav-arrow{opacity:.8}.sidebar-bottom{margin-top:auto;padding-top:40px}
-.brand-note{background:#EDF2E4;border:1px solid #E6EDDA;border-radius:10px;margin:0 4px 24px;padding:18px 16px;position:relative}
-.brand-note p{color:#657758;font-size:14px;font-weight:400;line-height:1.8;letter-spacing:-.3px}.brand-note strong{color:#3E6039;font-weight:550}.brand-note svg{position:absolute;right:12px;top:16px;color:#6F8A5D}.note-line{display:block;width:18px;height:3px;border-radius:4px;background:#749459;margin-bottom:12px}
+.nav-arrow{margin-left:auto;opacity:0}.nav-item.active .nav-arrow{opacity:.8}.sidebar-bottom{margin-top:auto;padding-top:24px}
 .sidebar-user{border-top:1px solid #E6EADF;padding:18px 8px 0;display:flex;align-items:center;gap:10px}.sidebar-user strong{font-weight:550;font-size:11px;display:block}.sidebar-user small{display:block;color:#6C7663;font-size:10px;margin-top:2px}
 .user-icon{width:33px;height:33px;background:#E8EEDF;border:1px solid #DAE3CE;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#53694B}
 .app-main{margin-left:228px;min-width:0;min-height:100dvh;display:flex;flex-direction:column}.topbar{height:76px;flex-shrink:0;background:#FEFFFC;border-bottom:1px solid #E8EAE5;padding:0 34px;display:flex;align-items:center;justify-content:space-between;gap:24px}

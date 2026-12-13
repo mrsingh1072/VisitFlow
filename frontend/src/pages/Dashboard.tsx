@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, CalendarDays, CircleCheck, Clock3, Plus, Sprout, Target, Users } from 'lucide-react'
 import { useDashboard, useFollowUps } from '../hooks/useData'
 import { LeadName } from '../components/common/LeadPicker'
-import { Avatar, Badge, EmptyState, ErrorState, PageHeader, Panel, RefreshButton, Skeleton } from '../components/common/UI'
+import { Avatar, Badge, EmptyState, ErrorState, PageHeader, Panel, Skeleton } from '../components/common/UI'
 import { PipelineChart, VisitsChart } from '../components/dashboard/Charts'
 import { dateLabel, timeLabel, visitDateTime } from '../utils/format'
 export default function Dashboard() {
@@ -17,7 +17,7 @@ export default function Dashboard() {
     { label: 'Pending follow-ups', value: stats.pending_followups, icon: Clock3, caption: 'Conversations to continue', path: '/follow-ups?status=Pending' },
   ] : []
   return <>
-    <PageHeader title="Your business, at a glance." description="A clearer view of your leads, visits, and next conversations." eyebrow="WORKSPACE OVERVIEW" actions={<><RefreshButton loading={query.loading} onClick={() => { void query.refetch(); void followups.refetch() }} /><Link className="btn btn-primary" to="/leads?new=1"><Plus size={16} />Add lead</Link></>} />
+    <PageHeader title="Your business, at a glance." description="A clearer view of your leads, visits, and next conversations." />
     {query.error && <ErrorState message={query.error} onRetry={() => void query.refetch()} />}
     {!stats && query.loading && <div className="dashboard-skeleton" role="status" aria-label="Loading dashboard"><div className="kpi-grid">{Array.from({ length: 6 }, (_, index) => <div className="kpi-card" key={index}><span className="skeleton line" /><span className="skeleton short" /></div>)}</div><Skeleton rows={5} /></div>}
     {stats && <><div className="kpi-grid">{cards.map((card, index) => <Link key={card.label} className={'kpi-card ' + (index === 0 ? 'featured' : '')} to={card.path}><div className="kpi-top"><span>{card.label}</span><card.icon size={17} strokeWidth={1.6} /></div><strong>{card.value.toLocaleString('en-IN')}</strong><div className="kpi-bottom"><span>{card.caption}</span><ArrowUpRight size={13} /></div></Link>)}</div>
