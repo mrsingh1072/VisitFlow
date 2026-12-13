@@ -20,7 +20,7 @@ from test_restart import servers, EXPECTED
 from auth_support import fixture_tokens, network_client
 
 BACKEND=Path(__file__).resolve().parents[2]
-CONFIG=BACKEND.parent/"docs/claude_desktop_config.example.json"
+CONFIG=BACKEND/"claude_desktop_config.example.json"
 LEAD=dict(name="Rahul Sharma",phone="9876543210",property_type="Apartment",
     preferred_location="Vijayawada",bedrooms=2,budget="5000000.00",status="Interested")
 
