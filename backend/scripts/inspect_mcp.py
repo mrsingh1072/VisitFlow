@@ -1,0 +1,52 @@
+"""Read-only discovery using the official MCP client; no business writes."""
+import argparse
+import asyncio
+import json
+import os
+from pathlib import Path
+import sys
+from mcp import Client
+from mcp.client.stdio import StdioServerParameters
+from mcp.client.streamable_http import streamable_http_client
+import httpx2
+
+BACKEND = Path(__file__).resolve().parents[1]
+
+async def discover(url: str, as_json: bool, transport: str = "http", check_db: bool = False):
+    sys.path.insert(0, str(BACKEND))
+    from app.core.config import get_settings
+    target = None if transport == "http" else StdioServerParameters(
+        command=sys.executable, args=["-u", "-m", "app.mcp.stdio"], cwd=BACKEND,
+        env={**os.environ, "PYTHONPATH": str(BACKEND)})
+    from contextlib import AsyncExitStack
+    async with AsyncExitStack() as stack:
+        if transport == "http":
+            http = await stack.enter_async_context(httpx2.AsyncClient(headers={"Authorization": "Bearer " + get_settings().mcp_token.get_secret_value()}))
+            target = streamable_http_client(url, http_client=http)
+        connection = await stack.enter_async_context(Client(target, read_timeout_seconds=15))
+        listing = await connection.list_tools()
+        if check_db:
+            probe = await connection.call_tool("list_leads", {"limit": 1})
+            if probe.is_error:
+                raise RuntimeError("Database read check failed")
+            print("Database read check passed (list_leads); record contents omitted.", file=sys.stderr)
+        if as_json:
+            print(json.dumps([tool.model_dump(mode="json", by_alias=True, exclude_none=True)
+                              for tool in listing.tools], indent=2))
+        else:
+            print(f"Discovered {len(listing.tools)} tools")
+            for tool in listing.tools:
+                print(f"- {tool.name}: {tool.description}")
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--url", default="http://127.0.0.1:8002/mcp")
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--transport", choices=["http", "stdio"], default="http")
+    parser.add_argument("--check-db", action="store_true", help="Read at most one lead to check connectivity; do not print record contents")
+    args = parser.parse_args()
+    try:
+        asyncio.run(discover(args.url, args.json, args.transport, args.check_db))
+    except Exception:
+        print("MCP discovery failed. Check private configuration, migrations, launcher path or the HTTP endpoint/allowlists.", file=sys.stderr)
+        raise SystemExit(1) from None
