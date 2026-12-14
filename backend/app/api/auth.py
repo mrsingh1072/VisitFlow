@@ -103,7 +103,7 @@ def logout(request:Request,response:Response,db:RawDb):
     safe_origin(request)
     try:
         user=service.user_for_token(db,request.cookies.get(service.COOKIE_NAME),"web")
-        service.revoke_all(db,user)
+        service.revoke_web_sessions(db,user)
     except ServiceError:
         pass  # An expired/revoked cookie can still be cleared safely.
     response.delete_cookie(service.COOKIE_NAME, **cookie_settings())
@@ -114,7 +114,7 @@ def mcp_token(response:Response,db:RawDb,user:CurrentUser):
     db.execute(delete(AuthSession).where(AuthSession.user_id==user.id,AuthSession.kind=="mcp"))
     token,expires=service.issue_session(db,user,"mcp")
     response.headers["Cache-Control"]="no-store"
-    return {"token":token,"expires_at":expires,"message":"Store privately in the MCP server process environment. Logout revokes this token."}
+    return {"token":token,"expires_at":expires,"message":"Store privately in the MCP server process environment. Revoke in Settings to disconnect Claude; browser logout does not revoke this token."}
 
 @router.delete("/mcp-token",status_code=204)
 def revoke_mcp(db:RawDb,user:CurrentUser):

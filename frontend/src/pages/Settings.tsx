@@ -88,7 +88,7 @@ export default function Settings() {
           </div>
           <div className="settings-note">
             <ShieldCheck size={18} />
-            <p>Your leads, visits, and follow-ups belong to your account. Logging out revokes your web sessions and any active MCP tokens.</p>
+            <p>Your leads, visits, and follow-ups belong to your account. Logging out ends your web sessions. To disconnect Claude, use Revoke Token below.</p>
           </div>
         </Panel>
 
@@ -145,7 +145,7 @@ export default function Settings() {
                   </Button>
                   {expiresAt && (
                     <span className="field-hint">
-                      Expires {dateLabel(expiresAt)} · {timeLabel(expiresAt)} IST (logging out revokes it immediately)
+                      Expires {dateLabel(expiresAt)} · {timeLabel(expiresAt)} IST (use Revoke Token to disconnect Claude)
                     </span>
                   )}
                 </div>

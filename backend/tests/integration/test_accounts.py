@@ -30,6 +30,28 @@ def sdk(server,name,args):
             return await client.call_tool(name,args)
     return asyncio.run(run())
 
+
+def test_public_mcp_on_rest_service_is_authenticated_and_persistent(integrated_database,tmp_path):
+    import httpx2
+    from test_restart import servers
+    from auth_support import fixture_tokens,network_client
+    url=integrated_database[2].attributes["database_url"]
+    credentials=fixture_tokens(url)
+    with servers(url,tmp_path,"public-mcp") as (rest_url,_):
+        with httpx2.Client(base_url=rest_url,timeout=15) as rest_client:
+            assert rest_client.get("/health").status_code==200
+            assert rest_client.post("/mcp",json={}).status_code==401
+            assert rest_client.post("/mcp",json={},headers={"Authorization":"Bearer "+credentials["web_token"]}).status_code==401
+            async def verify():
+                async with network_client(rest_url+"/mcp",url) as client:
+                    assert len((await client.list_tools()).tools)==8
+                    result=await client.call_tool("create_lead",PAYLOAD)
+                    assert not result.is_error
+                    return result.structured_content["data"]
+            lead=asyncio.run(verify())
+            response=rest_client.get("/api/leads/"+lead["id"],cookies={COOKIE_NAME:credentials["web_token"]})
+            assert response.status_code==200 and response.json()==lead
+
 def test_registration_login_logout_and_cookie(rest,integrated_database):
     with TestClient(app) as client:
         assert client.get("/api/leads").status_code==401
@@ -131,10 +153,20 @@ def test_mcp_tokens_scoped_revocable_and_not_web_sessions(rest,integrated_databa
         assert sdk(server,"list_leads",{}).is_error  # A browser token is not an MCP token.
         monkeypatch.setattr(get_settings(),"mcp_token",SecretStr(tokena))
         assert a.post("/api/auth/logout").status_code==204
+        assert a.get("/api/leads").status_code==401
+        assert sdk(server,"list_leads",{}).structured_content["data"]["items"][0]["id"]==lead["id"]
+        assert a.post("/api/auth/login",json={"email":"mcpa@example.com","password":PASSWORD}).status_code==200
+        assert a.delete("/api/auth/mcp-token").status_code==204
         assert sdk(server,"list_leads",{}).structured_content["error"]["code"]=="authentication_required"
         assert b.delete("/api/auth/mcp-token").status_code==204
         monkeypatch.setattr(get_settings(),"mcp_token",SecretStr(tokenb))
         assert sdk(server,"list_leads",{}).is_error
+        expiring=b.post("/api/auth/mcp-token").json()["token"]
+        with factory() as db:
+            db.get(AuthSession,digest(expiring)).expires_at=now()-timedelta(seconds=1)
+            db.commit()
+        monkeypatch.setattr(get_settings(),"mcp_token",SecretStr(expiring))
+        assert sdk(server,"list_leads",{}).structured_content["error"]["code"]=="authentication_required"
 
 def test_upgrade_preserves_populated_legacy_database(integrated_database):
     from alembic import command

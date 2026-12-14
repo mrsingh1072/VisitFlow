@@ -7,11 +7,20 @@ from app.api.auth import router as auth_router
 from app.core.config import get_settings
 from app.core.errors import register_handlers
 from app.database.session import engine
+from app.mcp.server import create_app as create_mcp_app
+from starlette.routing import Route
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    yield
-    engine.dispose()
+    # Mounted/routed ASGI applications do not run their own lifespan.
+    # Enter the SDK lifecycle once so HTTP MCP sessions are available on Render.
+    mcp_application = create_mcp_app()
+    _app.state.mcp_application = mcp_application
+    try:
+        async with mcp_application.router.lifespan_context(mcp_application):
+            yield
+    finally:
+        engine.dispose()
 
 settings = get_settings()
 app = FastAPI(title="VisitFlow API", version="1.0.0", lifespan=lifespan,
@@ -24,6 +33,15 @@ app.include_router(health_router)
 app.include_router(api_router)
 
 app.include_router(auth_router)
+
+# Keep the exact public /mcp URL without a trailing-slash redirect. The SDK app
+# retains its bearer authentication and host/origin checks; REST stays intact.
+class PublicMCPEndpoint:
+    async def __call__(self, scope, receive, send):
+        await scope["app"].state.mcp_application(scope, receive, send)
+
+app.router.routes.append(Route("/mcp", endpoint=PublicMCPEndpoint(),
+    methods=["GET", "POST", "DELETE", "OPTIONS"], include_in_schema=False))
 
 @app.middleware("http")
 async def private_responses(request, call_next):

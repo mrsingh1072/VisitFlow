@@ -24,10 +24,10 @@ export function queryString(params: QueryParams = {}) {
   const value = query.toString()
   return value ? '?' + value : ''
 }
-export async function request<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function request<T>(path: string, options: { method?: string; body?: unknown; timeoutMs?: number } = {}): Promise<T> {
   const requestEpoch = authEpoch
   const controller = new AbortController()
-  const timeout = window.setTimeout(() => controller.abort(), 15000)
+  const timeout = window.setTimeout(() => controller.abort(), options.timeoutMs ?? 15000)
   try {
     const response = await fetch(API_BASE_URL + path, {
       method: options.method || 'GET', signal: controller.signal, credentials: 'include',

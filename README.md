@@ -17,6 +17,7 @@ AI API key.
 | --- | --- |
 | Application | [visit-flow-swart.vercel.app](https://visit-flow-swart.vercel.app) |
 | Backend | [visitflow-58jf.onrender.com](https://visitflow-58jf.onrender.com) |
+| Public HTTP MCP endpoint | `https://visitflow-58jf.onrender.com/mcp` (account bearer token required) |
 | API documentation | [Interactive Swagger documentation](https://visitflow-58jf.onrender.com/docs) |
 | Health check | [Backend health](https://visitflow-58jf.onrender.com/health) |
 | Repository | [mrsingh1072/VisitFlow](https://github.com/mrsingh1072/VisitFlow) |
@@ -67,8 +68,8 @@ flowchart LR
 
 The MCP process runs on the computer with Claude Desktop. For production access,
 it must use **the same Neon database and an MCP token issued by the production
-account**. A local SQLite token cannot authenticate against Neon. No separate
-remote MCP deployment is required for this Desktop setup.
+account**. A local SQLite token cannot authenticate against Neon. The same Render service also hosts the public Streamable HTTP endpoint at
+`https://visitflow-58jf.onrender.com/mcp`; no separate web service is required.
 
 ```text
 VisitFlow/
@@ -260,7 +261,7 @@ Claude / MCP Integration → Generate MCP Token**. Copy the token privately; it 
 shown once. Generating another replaces the previous MCP token.
 
 - Web sessions expire after 12 hours; MCP tokens expire after 30 days.
-- Logging out revokes the account's web sessions **and MCP tokens**.
+- Logging out ends the account's web sessions; Claude's MCP token remains valid until expiry or explicit revocation.
 - Explicit token revocation also takes effect on later MCP calls.
 - Signing back in alone does not restore a revoked MCP token.
 
@@ -331,6 +332,24 @@ Approve the requested tool use in Desktop. After the read succeeds, example
 workflows include creating an enquiry, updating its status, scheduling a visit
 and adding a follow-up with a confirmed due time. Claude should use returned
 UUIDs and ask for missing details before writing.
+
+
+### Public HTTP connector for Claude and reviewers
+
+Server URL: `https://visitflow-58jf.onrender.com/mcp`. It uses Streamable HTTP on
+HTTPS port 443. Authentication is required; a browser opening the link without
+a credential receives 401, rather than exposing account data.
+
+In Claude Customize → Connectors → Add custom connector, enter the URL. Select
+API key authentication, then Authorization: Bearer. Privately enter an MCP token
+from the production VisitFlow account's Settings. Do not put the token in the
+URL, GitHub or a submission form. Each reviewer can register their own VisitFlow
+account and generate their own token; accounts do not share CRM records.
+
+The existing Render process serves REST and MCP using the same production Neon
+database. The application starts the SDK lifespan alongside FastAPI and admits
+the exact Render-provided external hostname while keeping DNS-rebinding checks
+enabled. Existing stdio support remains available as an alternative.
 
 ### Available tools
 
@@ -479,7 +498,7 @@ the included SPA fallback configuration.
 | Symptom | Check or fix |
 | --- | --- |
 | Claude discovers tools but returns `authentication_required` | Confirm the token belongs to the same database/account, is MCP-kind, is unexpired and has not been revoked; fully exit/reopen Desktop |
-| Authentication fails after VisitFlow logout | Generate a new MCP token after signing in; update the private Desktop config and fully restart Claude |
+| Claude stops after logout on an older backend deployment | Deploy the browser/MCP logout separation fix, then replace the already revoked token and restart Desktop |
 | Shell check differs from Desktop | Run the inspector with `--claude-config`; shell defaults may use local SQLite |
 | Empty lists despite saved production records | Check the database target and signed-in account; account-owned records are private |
 | Desktop does not find the server | Check the active config location, absolute Python path, installed dependencies and valid JSON |
@@ -501,3 +520,14 @@ verification, password recovery, MFA, outbound notifications, payments and hoste
 Claude OAuth are not implemented. There is no in-app AI chat or AI API integration.
 Production operation still requires appropriate hosting configuration, backups
 and credential management. No license is declared in this repository.
+
+
+### Connection repair note — 14 December 2026
+
+The recurring Claude authentication failure was traced to the website logout
+removing MCP sessions from Neon. Browser logout now revokes web sessions only.
+MCP tokens remain account-scoped, expire after 30 days and can be revoked or
+replaced explicitly in Settings. Expired/revoked tokens still fail validation.
+This change requires deploying the updated backend on Render; changing only the
+local source does not change the live logout behavior. A previously revoked
+token must be replaced privately in Desktop and Claude must fully restart.

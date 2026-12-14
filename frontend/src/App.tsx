@@ -20,7 +20,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
 function Protected() {
   const { user, loading, error, refresh } = useAuth()
   const location = useLocation()
-  if (loading) return <main className="route-loading" role="status">Checking your session…</main>
+  if (loading) return <main className="route-loading" role="status"><h1>Opening VisitFlow…</h1><p>Your workspace may take a moment to start on your first visit. We’ll connect automatically.</p></main>
   if (error) return <main className="fatal-error"><h1>We couldn’t check your session</h1><p role="alert">{error}</p><button className="btn btn-primary" onClick={() => void refresh()}>Try again</button></main>
   if (!user) return <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />
   return <ToastProvider key={user.id}><Outlet /></ToastProvider>

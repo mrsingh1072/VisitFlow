@@ -77,6 +77,7 @@ def login(db,payload,host):
     db.commit()
     return user
 
-def revoke_all(db,user):
-    db.execute(delete(AuthSession).where(AuthSession.user_id==user.id))
+def revoke_web_sessions(db,user):
+    """Browser logout leaves independently managed MCP credentials intact."""
+    db.execute(delete(AuthSession).where(AuthSession.user_id==user.id, AuthSession.kind=="web"))
     db.commit()

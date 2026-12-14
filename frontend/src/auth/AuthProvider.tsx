@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ApiError, advanceAuthEpoch, errorMessage, request } from '../api/client'
 import { clearQueryCache } from '../hooks/useQuery'
@@ -13,13 +13,28 @@ const AuthContext = createContext<AuthState | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Account | null>(null)
   const [loading, setLoading] = useState(true), [error, setError] = useState<string | null>(null)
-  const refresh = useCallback(async () => {
+  const pendingRefresh = useRef<Promise<void> | null>(null)
+  const refresh = useCallback(() => {
+    if (pendingRefresh.current) return pendingRefresh.current
     setLoading(true); setError(null)
-    try { const result = await request<{ user: Account }>('/api/auth/me'); setUser(result.user) }
-    catch (failure) {
-      if (failure instanceof ApiError && failure.status === 401) setUser(null)
-      else setError(errorMessage(failure))
-    } finally { setLoading(false) }
+    const check = async () => {
+      // A sleeping backend may need about a minute. Retry only this read;
+      // never replay a login, registration or business write automatically.
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const result = await request<{ user: Account }>('/api/auth/me', { timeoutMs: 30000 })
+          setUser(result.user)
+          return
+        } catch (failure) {
+          if (failure instanceof ApiError && failure.status === 401) { setUser(null); return }
+          const transient = failure instanceof ApiError && [0, 502, 503, 504].includes(failure.status)
+          if (!transient || attempt === 2) { setError(errorMessage(failure)); return }
+          await new Promise(resolve => window.setTimeout(resolve, 2000 * (attempt + 1)))
+        }
+      }
+    }
+    pendingRefresh.current = check().finally(() => { pendingRefresh.current = null; setLoading(false) })
+    return pendingRefresh.current
   }, [])
   useEffect(() => { void refresh() }, [refresh])
   useEffect(() => {
